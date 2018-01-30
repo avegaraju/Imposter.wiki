@@ -68,7 +68,7 @@ internal class DummyResponseCreator : IResponseCreator
                 .WithContent(userCreatedResponse, new JsonContentSerializer())
                 .WithStatusCode(HttpStatusCode.Created)
                 .Build();
-        }
-    }
+     }
+}
 ```
 
