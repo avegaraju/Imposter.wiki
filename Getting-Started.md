@@ -23,4 +23,52 @@ static void Main(string[] args)
 }
 ```
 
-This will create a base Url for the imposters. Next step is to configure Imposters in the ```Startup``` file.
+This will create a base Url for the imposters. 
+
+### Create your first Imposter
+
+Creating an Imposter is easy. Just create a class and implement ```IImposter``` interface.
+
+For example, below imposter would stub the REST resource which creates a user.
+
+```
+ public class UserIdentityImposter: IImposter
+ {
+     public Imposter Build()
+     {
+         return new ImposterDefinition("CreateUserStub")
+                 .StubsResource("users", HttpMethod.Post)
+                 .When(r => r.Content.Contains("abc@xyz.com"))
+                 .Then(new DummyResponseCreator())
+                 .Build();
+     }
+ }
+```
+
+The Fluent Api helps to build an imposter easily. In this case, an imposter with name ```CreateUserStub``` is being built, which stubs a REST resource ```http://localhost:5000/users``` and accepts ```Post``` requests. 
+
+You can define conditions when this imposter should be invoked. In this case, when the request body contains an email address ```abc@xyz.com``` then a fake response will be sent.
+
+#### Creating fake response.
+
+Fake responses are easy to create. Just Create a class and implement ```IResponseCreator``` interface as shown below.
+
+```
+internal class DummyResponseCreator : IResponseCreator
+{
+    public Response CreateResponse()
+    {
+        var userCreatedResponse = new DummyUserCreatedResponse()
+                                  {
+                                      Message = "User created successfully.",
+                                      UserId = new Random().Next(Int32.MaxValue)
+                                  };
+
+         return new ResponseBuilder()
+                .WithContent(userCreatedResponse, new JsonContentSerializer())
+                .WithStatusCode(HttpStatusCode.Created)
+                .Build();
+        }
+    }
+```
+
