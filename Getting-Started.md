@@ -47,7 +47,7 @@ For example, below imposter would stub the REST resource which creates a user.
 
 The Fluent Api helps to build an imposter easily. In this case, an imposter with name ```CreateUserStub``` is being built, which stubs a REST resource ```http://localhost:5000/users``` and accepts ```Post``` requests. 
 
-You can define conditions when this imposter should be invoked. In this case, when the request body contains an email address ```abc@xyz.com``` then a fake response will be sent.
+You can define conditions when this imposter should be invoked. In this case, when the request body contains an email address ```abc@xyz.com``` then this imposter will be invoked and will respond with a fake response.
 
 #### Creating fake response.
 
