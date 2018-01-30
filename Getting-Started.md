@@ -6,7 +6,7 @@ Install-Package Appify.FluentImposter.AspnetCore
 
 Currently, the package supports AspnetCore projects only.
 
-As a first step, Create a .Net Core console application build the WebHost.
+As a first step, Create a .Net Core console application and build the WebHost.
 
 ```
 static void Main(string[] args)
