@@ -72,4 +72,33 @@ internal class DummyResponseCreator : IResponseCreator
 }
 ```
 
-(Document is W.I.P)....
+The ```ResponseBuilder``` will help you build the ```Response```. 
+
+### Use the Imposter
+
+```Startup``` file of your AspNetCore project is the place where you can configure the middleware to use the imposter. The ```Appify.FluentImposter.AspnetCore``` nuget package comes along with a middleware component that takes multiple imposters and host them dynamically as a REST resource. Below is how it is done.
+
+```
+public void Configure(IApplicationBuilder app)
+{
+    var userIdentityImposter = new UserIdentityImposter()
+                               .Build();
+
+    var imposterConfiguration =  new ImposterConfiguration(new[]
+                                    {
+                                        userIdentityImposter
+                                    });
+            
+    app.UseImposters(imposterConfiguration);
+}
+```
+As simple as that. ```ImposterConfiguration``` accepts an array of Imposters and ```UseImposter``` extension  method of ```IApplicationBuilder``` accpets the ```ImposterConfiguration``` to host the imposters as REST resources. 
+
+Apart from the above, you need to call ```AddRouting``` on the ```IServiceCollection``` instance as shown below. The reason, you'd need to do that is because the imposter middleware creates and add ```Routes``` for each imposter REST resource. Without adding routing, imposters will not be able to receive requests from the client.
+
+```
+public void ConfigureServices(IServiceCollection services)
+{
+    services.AddRouting();
+}
+```
