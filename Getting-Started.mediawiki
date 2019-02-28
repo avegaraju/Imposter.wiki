@@ -32,17 +32,17 @@ Creating an Imposter is easy. Just create a class and implement ```IImposter``` 
 For example, below imposter would stub the REST resource which creates a user.
 
 ```
- public class UserIdentityImposter: IImposter
- {
-     public Imposter Build()
-     {
-         return new ImposterDefinition("CreateUserStub")
-                 .StubsResource("users", HttpMethod.Post)
-                 .When(r => r.Content.Contains("abc@xyz.com"))
-                 .Then(new DummyResponseCreator())
-                 .Build();
-     }
- }
+public class CustomerImposter: IImposter
+{
+        public Imposter Build()
+        {
+            return new ImposterDefinition("CustomersStub")
+                    .DeclareResource("/api/Customers", HttpMethod.Post)
+                    .When(r => r.Content.Contains("Name:Jack"))
+                    .Then(new FailedToCreateCustomerResponseCreator())
+                    .Build();
+        }
+}
 ```
 
 The Fluent Api helps to build an imposter easily. In this case, an imposter with name ```CreateUserStub``` is being built, which stubs a REST resource ```http://localhost:5000/users``` and accepts ```Post``` requests. 
@@ -54,21 +54,19 @@ You can define conditions when this imposter should be invoked. In this case, wh
 Fake responses are easy to create. Just Create a class and implement ```IResponseCreator``` interface as shown below.
 
 ```
-internal class DummyResponseCreator : IResponseCreator
+public class FailedToCreateCustomerResponseCreator : IResponseCreator
 {
-    public Response CreateResponse()
-    {
-        var userCreatedResponse = new DummyUserCreatedResponse()
-                                  {
-                                      Message = "User created successfully.",
-                                      UserId = new Random().Next(Int32.MaxValue)
-                                  };
+        public Response CreateResponse()
+        {
+            var orderCreatedResponse = new CreateCustomerResponse()
+                                       {
+                                           Message = "Customer creation failed.",
+                                       };
 
-         return new ResponseBuilder()
-                .WithContent(userCreatedResponse, new JsonContentSerializer())
-                .WithStatusCode(HttpStatusCode.Created)
-                .Build();
-     }
+            return new ResponseBuilder().WithContent(orderCreatedResponse, new JsonContentSerializer())
+                                        .WithStatusCode(HttpStatusCode.InternalServerError)
+                                        .Build();
+        }
 }
 ```
 
@@ -79,20 +77,31 @@ The ```ResponseBuilder``` will help you build the ```Response```.
 ```Startup``` file of your AspNetCore project is the place where you can configure the middleware to use the imposter. The ```Appify.FluentImposter.AspnetCore``` nuget package comes along with a middleware component that takes multiple imposters and host them dynamically as a REST resource. Below is how it is done.
 
 ```
-public void Configure(IApplicationBuilder app)
+public void Configure(IApplicationBuilder app, IHostingEnvironment env)
 {
-    var userIdentityImposter = new UserIdentityImposter()
-                               .Build();
+            if (env.IsDevelopment())
+            {
+                app.UseDeveloperExceptionPage();
+            }
 
-    var imposterConfiguration =  new ImposterConfiguration(new[]
-                                    {
-                                        userIdentityImposter
-                                    });
-            
-    app.UseImposters(imposterConfiguration);
+            ImpostersAsStubConfiguration stubConfiguration =
+                    new ImpostersAsStubConfiguration(new StubImpostersBuilder()
+                                                             .CreateStubImposters());
+
+            app.UseStubImposters(stubConfiguration);
+
+            /*Uncomment below code when DynamoDB is available at http://localhost:8000*/
+
+            //ImpostersAsMockConfiguration mockConfiguration =
+            //        new ImpostersAsMockConfiguration(new MockImpostersBuilder()
+            //                                                 .CreateMockImposters(),
+            //                                         new MocksDataStore()
+            //                                                 .Create());
+
+            //app.UseMockImposters(mockConfiguration);
 }
 ```
-As simple as that. ```ImposterConfiguration``` accepts an array of Imposters and ```UseImposter``` extension  method of ```IApplicationBuilder``` accpets the ```ImposterConfiguration``` to host the imposters as REST resources. 
+As simple as that. ```ImpostersAsStubConfiguration ``` accepts an array of Imposters and ```UseStubImposters``` extension  method of ```IApplicationBuilder``` accpets the ```ImpostersAsStubConfiguration ``` to host the imposters as REST resources. 
 
 Apart from the above, you need to call ```AddRouting``` on the ```IServiceCollection``` instance as shown below. The reason, you'd need to do that is because the imposter middleware creates and add ```Routes``` for each imposter REST resource. Without adding routing, imposters will not be able to receive requests from the client.
 
